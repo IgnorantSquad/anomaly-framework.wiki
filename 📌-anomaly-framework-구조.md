@@ -1,5 +1,3 @@
-# 📌 anomaly-framework 구조
-
 > Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.08.01
 
 ---
