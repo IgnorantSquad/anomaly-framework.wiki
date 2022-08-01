@@ -1,6 +1,6 @@
 # 📌 anomaly-framework 구조
 
-> Author: Minjong Kim ([[IDstorage](https://github.com/IDstorage)](https://github.com/IDstorage))<br>Latest Update: 2022.08.01
+> Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.08.01
 
 ---
 
@@ -30,7 +30,7 @@
 
 Unity에서 스크립트를 생성할 때 기본적으로 상속 받는 MonoBehaviour는 매직 함수가 많을 수록 성능 면에서 많은 부하가 있다. 매직 함수를 중앙에서 관리하는 UpdateManager에서 이를 모두 처리하고 Update류 매직 함수들의 사용을 최대한 절제하는 것을 목표로 한다.
 
-<br><br>
+<br>
 
 ```c#
 public class Actor : CustomBehaviour
@@ -42,7 +42,7 @@ public class Actor : CustomBehaviour
 
 Update메서드의 이름이 변하는 것을 제외하면 MonoBehaviour와 동일하다.
 
-<br><br>
+<br>
 
 사용을 위해 다음과 같은 특징을 알아둘 필요가 있다.
 
@@ -135,7 +135,7 @@ public abstract class BaseEvent
 
 EventParam과 BaseEvent 모두 상속받아 새로운 Event, Param을 만드는 것이 가능하다.
 
-<br><br>
+<br>
 
 이렇게 쌓인 메시지는 다음 프레임 (운이 좋다면 해당 프레임) 에 한꺼번에 실행된다. BaseEvent를 상속받은 이벤트들이 오버라이딩한 `void Invoke(EventParam)`를 호출한다. 이 과정은 예외 처리를 위해 System.Exception을 상속받아 새로운 예외를 구현하는 것과 일맥상통하다.
 
@@ -167,8 +167,8 @@ SAnomaly.Utils에 속한 클래스들은 현재 제작된 목록을 기준으로
 - **PoolObject**
   - Object Pooling에 사용하는 클래스
   - 상속받아 PoolManager에 등록하여 풀링할 수 있다.
-- [**[SmartCoroutine](https://gist.github.com/IDstorage/cb71e720f6e5c00479f5255943f41208)**](https://gist.github.com/IDstorage/cb71e720f6e5c00479f5255943f41208)
-- [**[Stream](https://gist.github.com/IDstorage/8c0688445fed8ea990ef46da6a653386)**](https://gist.github.com/IDstorage/8c0688445fed8ea990ef46da6a653386)
+- **[SmartCoroutine](https://gist.github.com/IDstorage/cb71e720f6e5c00479f5255943f41208)**
+- **[Stream](https://gist.github.com/IDstorage/8c0688445fed8ea990ef46da6a653386)**
 - **SerializableDictionary<_Typ>**
   - Dictionary<Key, Value>는 기본적으로 직렬화가 불가능하다.
   - 이를 개선하기 위해 Key를 string으로 고정한 자료구조를 제작했다.
@@ -183,7 +183,7 @@ SAnomaly.Utils에 속한 클래스들은 현재 제작된 목록을 기준으로
   - Singleton과 CustomBehaviour를 결합한 디자인패턴이다.
 - **Math (expand)**
   - static class로, 수학과 관련된 유용한 함수들을 모아놓은 클래스다. 필요에 따라 누구나 수정 가능하며 되도록 많은 함수를 담아 중복을 지양하는 것이 목표이다.
-- [**[AssetSpotlight](https://gist.github.com/IDstorage/6be051d3a5715f2c6fdf56b1d71efcad)**](https://gist.github.com/IDstorage/6be051d3a5715f2c6fdf56b1d71efcad)
+- **[AssetSpotlight](https://gist.github.com/IDstorage/6be051d3a5715f2c6fdf56b1d71efcad)**
 
 <br><br><br>
 
