@@ -1,4 +1,4 @@
-> Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.08.01
+> Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.08.25
 
 ---
 
@@ -80,7 +80,7 @@ public class ThirdPersonComponent : CustomComponent { ... }
 public class ThirdPersonComponent : CustomComponent, IFixedUpdater, IUpdater, ILateUpdater
 {
     // by interface
-	public void FixedUpdate() { ... }
+    public void FixedUpdate() { ... }
     public void Update() { ... }
     public void LateUpdate() { ... }
 }
@@ -90,65 +90,95 @@ public class ThirdPersonComponent : CustomComponent, IFixedUpdater, IUpdater, IL
 
 <br><br><br>
 
-### 3.  EventManager & BaseEvent
+### 3. Scene & Popup & Overlay
 
 ---
 
-> 같은 GameObject끼리 상호작용할 수 있다.
 
-EventManager 클래스는 내부에 다음과 같은 구조를 가지고 있다.
 
-```c#
-private Queue<(BaseEvent targetEvent, EventParam param)> eventQueue = new Queue<(BaseEvent, EventParam)>();
+<br><br><br>
 
-//...
+### 4. AInput & Device
 
-while (eventQueue.Count > 0)
-{
-	var current = eventQueue.Dequeue();
-	current.targetEvent.Invoke(current.param);
-}
+---
 
-```
+> 다양한 플랫폼 지원을 위해!
+> Required: InputSystem 1.2.0 
 
-내부에 (BaseEvent, EventParam) 큐를 가지고 있으며 AddEvent(BaseEvent, EventParam) 메서드로 큐에 추가하는 방식이다.
+UnityEngine.Input과 KeyCode를 사용하면 멀티 플랫폼 지원에 어려움을 겪게 된다. 이를 보완하기 위해 InputSystem이 나왔지만 구 Input 클래스를 완전 대체할 수도 없었다. 이에 자체적으로 멀티 플랫폼 지원을 위해 버튼 입력에 한하여 구 Input 클래스를 대체할 수 있는 클래스를 제작하였다.
 
 ```c#
-public class EventParam
-{
-    public GameObject sender, receiver;
+using Anomaly.Utils;
 
-    public bool IsValid()
-    {
-        return !ReferenceEquals(sender, null) && !ReferenceEquals(receiver, null);
-    }
-}
+Device.Connect(Device.Type.Keyboard | Device.Type.Mouse);
+// Device.Release(Device.Type.Gamepad);
 
-
-public abstract class BaseEvent
-{
-    public abstract void Invoke(EventParam param);
-}
+if (AInput.IsPressed(AKeyCode.A))  { ... }
+if (AInput.IsHeld(AKeyCode.S))     { ... }
+if (AInput.IsReleased(AKeyCode.D)) { ... }
 ```
 
-EventParam과 BaseEvent 모두 상속받아 새로운 Event, Param을 만드는 것이 가능하다.
+```Device.Connect(Device.Type)```로 지원하는 입력 기기를 선택할 수 있다. 반대로 ```Device.Release(Device.Type)```으로 해제할 수 있다. 현재 지원 여부는 ```Device.IsSupported(Device.Type)```으로 확인할 수 있다.
 
-<br>
+이렇게 지원 기기를 선택했다면 AInput 클래스의 메서드(IsPressed, IsHeld, IsReleased)로 UnityEngine.Input 클래스의 GetKeyDown, GetKey, GetKeyUp을 대체할 수 있다.
 
-이렇게 쌓인 메시지는 다음 프레임 (운이 좋다면 해당 프레임) 에 한꺼번에 실행된다. BaseEvent를 상속받은 이벤트들이 오버라이딩한 `void Invoke(EventParam)`를 호출한다. 이 과정은 예외 처리를 위해 System.Exception을 상속받아 새로운 예외를 구현하는 것과 일맥상통하다.
+<br><br><br>
+
+### 5.  EventDispatcher & BaseEvent & EventStream
+
+---
+
+> CustomBehaviour끼리 상호작용할 수 있다.
+
+피격, 아이템 획득, 알림 등 특정 개체가 타 개체에게 이벤트를 전달하고 싶을 때 사용한다.
+필요한 이벤트는 BaseEvent 클래스를 상속받아 구현한다.
 
 ```c#
 public class HitEvent : BaseEvent
 {
-    public override void Invoke(EventParam param)
+    public Collider hitPart;
+}
+```
+
+이렇게 만든 이벤트를 그냥 보내면 아무도 받을 수 없는데, **이벤트를 받을 수 있는 객체**는 EventStream을 필드로 가지고 있어야 한다. EventStream은 주기적으로 자신에게 온 이벤트를 수집하는 Stream(Appendix 참고)이며 어떤 이벤트를 받을지 제너릭으로 명시해야 한다.
+
+```c#
+public class HitEventStream : EventStream<HitEvent>
+{
+    public HitEventStream(MonoBehaviour mono) : base(mono)
     {
-        Debug.Log($"{param.sender.name} hit {param.receiver.name}");
     }
 }
 
+public class Actor : CustomBehaviour
+{
+    private HitEventStream stream;
+
+    protected override void Initialize()
+    {
+        base.Initialize();
+
+        stream = new HitEventStream(this);
+        stream.AddListener(OnHit);
+    }
+}
 ```
 
-예시로 제작한 HitEvent이다. Invoke에서 EventParam속 sender와 reciever를 사용해 누가 누굴 때렸는지 콘솔에 고자질한다.
+객체 생성 후 AddListener 메서드를 사용해서 리스너를 등록하면 이벤트를 받을 준비가 끝난다.
+
+이벤트를 보내기 위해서는 EventDispatcher 싱글턴 클래스를 사용한다.
+
+```c#
+var hitEvent = new HitEvent()
+{
+    sender = a,
+    receiver = b,
+    hitPart = coll
+};
+EventDispatcher.Instance.Send(hitEvent);
+```
+
+EventDispatcher 내부 이벤트 큐에 이벤트가 등록되며 아까 만든 HitEventStream을 가진 객체들이 이벤트를 자동으로 가져간다.
 
 <br><br><br>
 
@@ -185,24 +215,14 @@ SAnomaly.Utils에 속한 클래스들은 현재 제작된 목록을 기준으로
 
 <br><br><br>
 
-### Appendix. B.  Preference & PreferenceData
+### Appendix. B.  Preference & PreferenceData (fix)
 
 ---
 
-PreferenceData에는 각종 게임 설정값이 들어간다. 프레임 제한, 수직동기화, 커서 유무 등을 결정할 수 있고 이를 ScriptableObject로 직렬화한다. Preference는 이 데이터를 가지고 실제로 설정을 적용하는 역할을 하며 이는 Environment 씬에서 확인할 수 있다.
+Preference 클래스 수정중
+
+~~PreferenceData에는 각종 게임 설정값이 들어간다. 프레임 제한, 수직동기화, 커서 유무 등을 결정할 수 있고 이를 ScriptableObject로 직렬화한다. Preference는 이 데이터를 가지고 실제로 설정을 적용하는 역할을 하며 이는 Environment 씬에서 확인할 수 있다.~~
 
 <br>
 
-Preference 스크립트가 탑재된 오브젝트 (Environment 씬에 있음.) 는 Manager들을 생성하고 초기화해주는 스크립트 또한 가지고 있다. 새롭게 Manager 클래스를 작성하였다면 꼭 이 스크립트에 해당 클래스를 추가하자.
-
-<br>
-
-<br>
-
-<br>
-
-### Appendix. C. Environment Scene
-
----
-
-게임을 실행하기 위해서는 Environment 씬을 불러올 필요가 있다. 해당 씬은 Preference 오브젝트에 의해 자동으로 해제되니 실행전 Hierarchy에 올려두기만 하자.
+~~Preference 스크립트가 탑재된 오브젝트 (Environment 씬에 있음.) 는 Manager들을 생성하고 초기화해주는 스크립트 또한 가지고 있다. 새롭게 Manager 클래스를 작성하였다면 꼭 이 스크립트에 해당 클래스를 추가하자.~~
