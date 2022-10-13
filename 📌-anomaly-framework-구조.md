@@ -1,12 +1,10 @@
-> Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.08.25
+> Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.10.13
 
 ---
 
 <br><br><br>
 
-### 0.  Basis
-
----
+## 0.  Basis
 
 - namespace는 다음의 경우만 사용 가능하다.
   - Anomaly
@@ -18,15 +16,13 @@
 
 <br><br><br>
 
-### 1.  CustomBehaviour와 UpdateManager
-
----
+## 1.  CustomBehaviour와 UpdateManager
 
 > MonoBehaviour의 성능 개선을 위해 제작한 base class
 
 <br>
 
-Unity에서 스크립트를 생성할 때 기본적으로 상속 받는 MonoBehaviour는 매직 함수가 많을 수록 성능 면에서 많은 부하가 있다. 매직 함수를 중앙에서 관리하는 UpdateManager에서 이를 모두 처리하고 Update류 매직 함수들의 사용을 최대한 절제하는 것을 목표로 한다.
+Unity에서 스크립트를 생성할 때 기본적으로 상속 받는 MonoBehaviour는 매직 함수가 많을 수록 성능 면에서 많은 부하가 있다. 매직 함수를 중앙에서 관리하는 UpdateManager에서 이를 모두 처리하고 Update류 매직 함수들의 사용을 최대한 지양하는 것을 목표로 한다.
 
 <br>
 
@@ -51,12 +47,11 @@ Update메서드의 이름이 변하는 것을 제외하면 MonoBehaviour와 동�
 - **CustomBehaviour.Initialize는 매직 함수와 컴포넌트 데이터를 모두 조회하여 등록하기 때문에 느리다.**
   - **필요에 의해 ```protected override void Initialize() { }```와 같이 해당 메서드를 오버라이드하여 최적화할 수 있다.**
   - **다만 이 경우 매직 함수나 컴포넌트 사용에 제약이 있을 수 있다. 사용처는 AnimationEventListener.cs를 참고하자.**
+- CustomBehaviour는 IEventSender, IEventReceiver를 상속받아 커스텀 이벤트를 서로 송수신할 수 있다. 자세한 내용은 5. BaseEvent와 IEventSender, IEventReceiver 챕터에서 기술.
 
 <br><br><br>
 
-### 2.  CustomComponent
-
----
+## 2.  CustomComponent
 
 > Unity의 기본 Component와는 다르다.
 
@@ -88,19 +83,15 @@ public class ThirdPersonComponent : CustomComponent, IFixedUpdater, IUpdater, IL
 
 인터페이스를 세 가지로 분리한 이유는 **FixedUpdate만 쓰거나 Update와 둘만 쓰거나 아예 안 쓰거나** 하는 경우를 만족시키기 위해 조합형을 채택했다. (이는 CustomBehaviour.Initialize가 자동으로 인식하여 실행한다.)
 
-<br><br><br>
-
-### 3. Scene & Popup & Overlay
-
----
-
-
+굳이 모든 내용을 컴포넌트로 분리하여 조립할 필요는 없고 기존 Unity의 제작 방식을 따르되, 어느 오브젝트에 붙일지 애매하거나 **특정 객체의 행동**이라는 점이 명확하며 이외의 접근을 허용하지 않는 것이 디자인 상 옳다고 생각할 때 쓰면 된다.
 
 <br><br><br>
 
-### 4. AInput & Device
+## 3. Scene & Popup & Overlay
 
----
+<br><br><br>
+
+## 4. AInput & Device
 
 > 다양한 플랫폼 지원을 위해!
 > Required: InputSystem 1.2.0 
@@ -124,61 +115,41 @@ if (AInput.IsReleased(AKeyCode.D)) { ... }
 
 <br><br><br>
 
-### 5.  EventDispatcher & BaseEvent & EventStream
-
----
+## 5. BaseEvent와 IEventSender, IEventReceiver
 
 > CustomBehaviour끼리 상호작용할 수 있다.
 
-피격, 아이템 획득, 알림 등 특정 개체가 타 개체에게 이벤트를 전달하고 싶을 때 사용한다.
+피격, 아이템 획득, 알림 등 특정 개체가 타 개체에게 이벤트(문맥에 따라 메시지로 해석)를 전달하고 싶을 때 사용한다.
 필요한 이벤트는 BaseEvent 클래스를 상속받아 구현한다.
 
 ```c#
 public class HitEvent : BaseEvent
 {
-    public Collider hitPart;
+	public override void Invoke()
+	{
+		Debug.Log($"{sender.name} hits {receiver.name}");
+	}
 }
 ```
 
-이렇게 만든 이벤트를 그냥 보내면 아무도 받을 수 없는데, **이벤트를 받을 수 있는 객체**는 EventStream을 필드로 가지고 있어야 한다. EventStream은 주기적으로 자신에게 온 이벤트를 수집하는 Stream(Appendix 참고)이며 어떤 이벤트를 받을지 제너릭으로 명시해야 한다.
+BaseEvent에는 sender와 receiver(둘다 CustomBehaviour 객체) 필드가 있으며 이벤트를 보낼 때 자동으로 할당된다.
+
+이벤트를 보내기 위해서는 보내는 이가 ```public void SendEvent<T>(IEventReceiver, T) where T : BaseEvent```메서드를 호출해야 한다.
 
 ```c#
-public class HitEventStream : EventStream<HitEvent>
-{
-    public HitEventStream(MonoBehaviour mono) : base(mono)
-    {
-    }
-}
+player.SendEvent<HitEvent>(to: enemy, new HitEvent());
 
-public class Actor : CustomBehaviour
-{
-    private HitEventStream stream;
-
-    protected override void Initialize()
-    {
-        base.Initialize();
-
-        stream = new HitEventStream(this);
-        stream.AddListener(OnHit);
-    }
-}
+// 0.0.8 버전 이상 탑재
+player.SendEvent<HitEvent>(to: enemy);
 ```
 
-객체 생성 후 AddListener 메서드를 사용해서 리스너를 등록하면 이벤트를 받을 준비가 끝난다.
+**IEventSender**를 상속받은 클래스**만** ```SendEvent<T>```를 사용할 수 있고 **IEventReceiver**를 상속받은 클래스**만** 이벤트를 받을 수 있다.
 
-이벤트를 보내기 위해서는 EventDispatcher 싱글턴 클래스를 사용한다.
+추가로, IEventReceiver를 상속받은 클래스는 다음 메서드를 재정의하여 이벤트를 받았을 때를 처리할 수 있다.
 
 ```c#
-var hitEvent = new HitEvent()
-{
-    sender = a,
-    receiver = b,
-    hitPart = coll
-};
-EventDispatcher.Instance.Send(hitEvent);
+public override void OnEventReceived(BaseEvent e, Type t) { }
 ```
-
-EventDispatcher 내부 이벤트 큐에 이벤트가 등록되며 아까 만든 HitEventStream을 가진 객체들이 이벤트를 자동으로 가져간다.
 
 <br><br><br>
 
