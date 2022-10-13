@@ -185,15 +185,3 @@ SAnomaly.Utils에 속한 클래스들은 현재 제작된 목록을 기준으로
 - **[AssetSpotlight](https://gist.github.com/IDstorage/6be051d3a5715f2c6fdf56b1d71efcad)**
 
 <br><br><br>
-
-### Appendix. B.  Preference & PreferenceData (fix)
-
----
-
-Preference 클래스 수정중
-
-~~PreferenceData에는 각종 게임 설정값이 들어간다. 프레임 제한, 수직동기화, 커서 유무 등을 결정할 수 있고 이를 ScriptableObject로 직렬화한다. Preference는 이 데이터를 가지고 실제로 설정을 적용하는 역할을 하며 이는 Environment 씬에서 확인할 수 있다.~~
-
-<br>
-
-~~Preference 스크립트가 탑재된 오브젝트 (Environment 씬에 있음.) 는 Manager들을 생성하고 초기화해주는 스크립트 또한 가지고 있다. 새롭게 Manager 클래스를 작성하였다면 꼭 이 스크립트에 해당 클래스를 추가하자.~~
