@@ -1,4 +1,4 @@
-> Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.10.13
+> Author: Minjong Kim ([IDstorage](https://github.com/IDstorage))<br>Latest Update: 2022.10.14
 
 ---
 
@@ -88,6 +88,12 @@ public class ThirdPersonComponent : CustomComponent, IFixedUpdater, IUpdater, IL
 <br><br><br>
 
 ## 3. Scene & Popup & Overlay
+
+> 기초적인 Scene, Popup, Overlay
+
+타이틀 화면이나 체력바가 있는 오버레이, 아이템 획득 팝업 등을 구현하기 위해 제공되는 인터페이스다. 씬이나 팝업, 오버레이 모두 해당 클래스(Scene, Popup, Overlay)를 상속받아 구현하고 이 UI들이 있는 Unity Scene에는 각각의 SceneController, PopupController, OverlayController가 필요하다.
+
+자세한 사용법은 [anomaly-framework-examples](https://github.com/IgnorantSquad/anomaly-framework-examples)의 02_UI.scene을 살펴보자.
 
 <br><br><br>
 
